@@ -119,7 +119,11 @@ class OperationFactory:
         'multiply': Multiplication,
         'divide': Division,
         'power': Power,
-        'root': Root
+        'root': Root,
+        'modulus': Modulus,
+        'integer division': IntegerDivision,
+        'percentage': Percentage,
+        'absolute difference': AbsoluteDifference,
     }
 
     @classmethod

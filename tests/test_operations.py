@@ -127,3 +127,164 @@ class TestDivision(BaseOperationTest):
         },
     }
 
+# Test Power
+class TestPower(BaseOperationTest):
+    operation_class = Power
+    valid_test_cases = {
+        "positive_base_and_exponent": {"a": "2", "b": "3", "expected": "8"},
+        "zero_exponent": {"a": "5", "b": "0", "expected": "1"},
+        "one_exponent": {"a": "5", "b": "1", "expected": "5"},
+        "decimal_base": {"a": "2.5", "b": "2", "expected": "6.25"},
+        "zero_base": {"a": "0", "b": "5", "expected": "0"},
+    }
+    invalid_test_cases = {
+        "negative_exponent": {
+            "a": "2",
+            "b": "-3",
+            "error": ValidationError,
+            "message": "Negative exponents not supported"
+        },
+    }
+
+# Test Root
+class TestRoot(BaseOperationTest):
+    operation_class = Root
+    valid_test_cases = {
+        "square_root": {"a": "9", "b": "2", "expected": "3"},
+        "cube_root": {"a": "27", "b": "3", "expected": "3"},
+        "fourth_root": {"a": "16", "b": "4", "expected": "2"},
+        "decimal_root": {"a": "2.25", "b": "2", "expected": "1.5"},
+    }
+    invalid_test_cases = {
+        "negative_base": {
+            "a": "-9",
+            "b": "2",
+            "error": ValidationError,
+            "message": "Cannot calculate root of negative number"
+        },
+        "zero_root": {
+            "a": "9",
+            "b": "0",
+            "error": ValidationError,
+            "message": "Zero root is undefined"
+        },
+    }
+
+# Test Modulus
+class TestModulus(BaseOperationTest):
+    operation_class = Modulus
+    valid_test_cases = {
+        "positive_numbers": {"a": "10", "b": "3", "expected": "1"},
+        "b_greater_than_a": {"a": "3", "b": "10", "expected": "3"},
+        "negative_a": {"a": "-10", "b": "3", "expected": "-1"},
+        "negative_b": {"a": "10", "b": "-3", "expected": "1"},
+        "both_negative": {"a": "-10", "b": "-3", "expected": "-1"},
+        "decimal_modulus": {"a": "5.5", "b": "2", "expected": "1.5"},
+    }
+    invalid_test_cases = {
+        "modulus_by_zero": {
+            "a": "10",
+            "b": "0",
+            "error": ValidationError,
+            "message": "Division by zero is not allowed"
+        }
+    }
+
+# Test Integer Division
+class TestIntegerDivision(BaseOperationTest):
+    operation_class = IntegerDivision
+    valid_test_cases = {
+        "positive_numbers": {"a": "10", "b": "3", "expected": "3"},
+        "b_greater_than_a": {"a": "3", "b": "10", "expected": "0"},
+        "negative_a": {"a": "-10", "b": "3", "expected": "-3"},
+        "negative_b": {"a": "10", "b": "-3", "expected": "-3"},
+        "both_negative": {"a": "-10", "b": "-3", "expected": "3"},
+        "decimal_division": {"a": "5.5", "b": "2", "expected": "2"},
+    }
+    invalid_test_cases = {
+        "division_by_zero": {
+            "a": "10",
+            "b": "0",
+            "error": ValidationError,
+            "message": "Division by zero is not allowed"
+        }
+    }
+
+# Test Percentage
+class TestPercentage(BaseOperationTest):
+    operation_class = Percentage
+    valid_test_cases = {
+        "simple_percentage": {"a": "50", "b": "200", "expected": "25"},
+        "a_greater_than_b": {"a": "250", "b": "200", "expected": "125"},
+        "decimal_values": {"a": "2.5", "b": "5", "expected": "50"},
+        "negative_a": {"a": "-50", "b": "200", "expected": "-25"},
+        "negative_b": {"a": "50", "b": "-200", "expected": "-25"},
+    }
+    invalid_test_cases = {
+        "percentage_by_zero": {
+            "a": "50",
+            "b": "0",
+            "error": ValidationError,
+            "message": "Percentage by zero is not allowed"
+        }
+    }
+
+# Test Absolute Difference
+class TestAbsoluteDifference(BaseOperationTest):
+    operation_class = AbsoluteDifference
+    valid_test_cases = {
+        "positive_numbers": {"a": "10", "b": "3", "expected": "7"},
+        "b_greater_than_a": {"a": "3", "b": "10", "expected": "7"},
+        "negative_a": {"a": "-10", "b": "3", "expected": "13"},
+        "negative_b": {"a": "10", "b": "-3", "expected": "13"},
+        "both_negative": {"a": "-10", "b": "-3", "expected": "7"},
+        "decimals": {"a": "5.5", "b": "2.2", "expected": "3.3"},
+        "zero_difference": {"a": "5", "b": "5", "expected": "0"},
+    }
+    invalid_test_cases = {} # Absolute Difference has no invalid cases
+
+# Test Operation Factory
+class TestOperationFactory:
+    def test_create_valid_operations(self):
+        operation_map = {
+            'add': Addition,
+            'subtract': Subtraction,
+            'multiply': Multiplication,
+            'divide': Division,
+            'power': Power,
+            'root': Root,
+            'modulus': Modulus,
+            'integer division': IntegerDivision,
+            'percentage': Percentage,
+            'absolute difference': AbsoluteDifference,
+        }
+        
+        for op_name, op_class in operation_map.items():
+            operation = OperationFactory.create_operation(op_name)
+            assert isinstance(operation, op_class)
+            # Test case-insensitive
+            operation = OperationFactory.create_operation(op_name.upper())
+            assert isinstance(operation, op_class)
+
+    def test_create_invalid_operation(self):
+        """Test creation of invalid operation raises error."""
+        with pytest.raises(ValueError, match="Unknown operation: invalid_op"):
+            OperationFactory.create_operation("invalid_op")
+
+    def test_register_valid_operation(self):
+        """Test registering a new valid operation."""
+        class NewOperation(Operation):
+            def execute(self, a: Decimal, b: Decimal) -> Decimal:
+                return a
+
+        OperationFactory.register_operation("new_op", NewOperation)
+        operation = OperationFactory.create_operation("new_op")
+        assert isinstance(operation, NewOperation)
+
+    def test_register_invalid_operation(self):
+        """Test registering an invalid operation class raises error."""
+        class InvalidOperation:
+            pass
+
+        with pytest.raises(TypeError, match="Operation class must inherit"):
+            OperationFactory.register_operation("invalid", InvalidOperation)
