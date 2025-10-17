@@ -6,6 +6,6 @@
 #
 # For the program to work properly, please ensure you have activated your
 # virtual environment (venv) and installed the proper dependencies with
-# "pip -r install requirements.txt". 
+# "pip install -r requirements.txt". 
 #
 # Need additional help? Contact me via GitHub at https://github.com/eerath
