@@ -1,176 +1,163 @@
 ########################
-# Calculator Config    #
+# Calculator REPL       #
 ########################
 
-from dataclasses import dataclass
 from decimal import Decimal
-from numbers import Number
-from pathlib import Path
-import os
-from typing import Optional
+import logging
 
-from dotenv import load_dotenv
-
-from app.exceptions import ConfigurationError
-
-# Load environment variables from a .env file into the program's environment
-load_dotenv()
+from app.calculator import Calculator
+from app.exceptions import OperationError, ValidationError
+from app.history import AutoSaveObserver, LoggingObserver
+from app.operations import OperationFactory
 
 
-def get_project_root() -> Path:
+def calculator_repl():
     """
-    Get the project root directory.
+    Command-line interface for the calculator.
 
-    This function determines the root directory of the project by navigating up
-    the directory hierarchy from the current file's location.
-
-    Returns:
-        Path: The root directory path of the project.
+    Implements a Read-Eval-Print Loop (REPL) that continuously prompts the user
+    for commands, processes arithmetic operations, and manages calculation history.
     """
-    # Get the directory of the current file (app/calculator_config.py)
-    current_file = Path(__file__)
-    # Navigate up two levels to reach the project root (from app/calculator_config.py to project root)
-    return current_file.parent.parent
+    try:
+        # Initialize the Calculator instance
+        calc = Calculator()
 
+        # Register observers for logging and auto-saving history
+        calc.add_observer(LoggingObserver())
+        calc.add_observer(AutoSaveObserver(calc))
 
-@dataclass
-class CalculatorConfig:
-    """
-    Calculator configuration settings.
+        print("Calculator started. Type 'help' for commands.")
 
-    This class manages all configuration parameters required by the calculator
-    application, including directory paths, history size, auto-save preferences,
-    calculation precision, maximum input values, and default encoding.
+        while True:
+            try:
+                # Prompt the user for a command
+                command = input("\nEnter command: ").lower().strip()
 
-    Configuration can be set via environment variables or by passing parameters
-    directly to the class constructor.
-    """
+                if command == 'help':
+                    # Display available commands
+                    print("\nAvailable commands:")
+                    print("  add, subtract, multiply, divide, power, root - Perform calculations")
+                    print("  history - Show calculation history")
+                    print("  clear - Clear calculation history")
+                    print("  undo - Undo the last calculation")
+                    print("  redo - Redo the last undone calculation")
+                    print("  save - Save calculation history to file")
+                    print("  load - Load calculation history from file")
+                    print("  exit - Exit the calculator")
+                    continue
 
-    def __init__(
-        self,
-        base_dir: Optional[Path] = None,
-        max_history_size: Optional[int] = None,
-        auto_save: Optional[bool] = None,
-        precision: Optional[int] = None,
-        max_input_value: Optional[Number] = None,
-        default_encoding: Optional[str] = None
-    ):
-        """
-        Initialize configuration with environment variables and defaults.
+                if command == 'exit':
+                    # Attempt to save history before exiting
+                    try:
+                        calc.save_history()
+                        print("History saved successfully.")
+                    except Exception as e:
+                        print(f"Warning: Could not save history: {e}")
+                    print("Goodbye!")
+                    break
 
-        Args:
-            base_dir (Optional[Path], optional): Base directory for the calculator. Defaults to None.
-            max_history_size (Optional[int], optional): Maximum number of history entries. Defaults to None.
-            auto_save (Optional[bool], optional): Whether to auto-save history. Defaults to None.
-            precision (Optional[int], optional): Number of decimal places for calculations. Defaults to None.
-            max_input_value (Optional[Number], optional): Maximum allowed input value. Defaults to None.
-            default_encoding (Optional[str], optional): Default encoding for file operations. Defaults to None.
-        """
-        # Set base directory to project root by default
-        project_root = get_project_root()
-        self.base_dir = base_dir or Path(
-            os.getenv('CALCULATOR_BASE_DIR', str(project_root))
-        ).resolve()
+                if command == 'history':
+                    # Display calculation history
+                    history = calc.show_history()
+                    if not history:
+                        print("No calculations in history")
+                    else:
+                        print("\nCalculation History:")
+                        for i, entry in enumerate(history, 1):
+                            print(f"{i}. {entry}")
+                    continue
 
-        # Maximum history size
-        self.max_history_size = max_history_size or int(
-            os.getenv('CALCULATOR_MAX_HISTORY_SIZE', '1000')
-        )
+                if command == 'clear':
+                    # Clear calculation history
+                    calc.clear_history()
+                    print("History cleared")
+                    continue
 
-        # Auto-save preference
-        auto_save_env = os.getenv('CALCULATOR_AUTO_SAVE', 'true').lower()
-        self.auto_save = auto_save if auto_save is not None else (
-            auto_save_env == 'true' or auto_save_env == '1'
-        )
+                if command == 'undo':
+                    # Undo the last calculation
+                    if calc.undo():
+                        print("Operation undone")
+                    else:
+                        print("Nothing to undo")
+                    continue
 
-        # Calculation precision
-        self.precision = precision or int(
-            os.getenv('CALCULATOR_PRECISION', '10')
-        )
+                if command == 'redo':
+                    # Redo the last undone calculation
+                    if calc.redo():
+                        print("Operation redone")
+                    else:
+                        print("Nothing to redo")
+                    continue
 
-        # Maximum input value allowed
-        self.max_input_value = max_input_value or Decimal(
-            os.getenv('CALCULATOR_MAX_INPUT_VALUE', '1e999')
-        )
+                if command == 'save':
+                    # Save calculation history to file
+                    try:
+                        calc.save_history()
+                        print("History saved successfully")
+                    except Exception as e:
+                        print(f"Error saving history: {e}")
+                    continue
 
-        # Default encoding for file operations
-        self.default_encoding = default_encoding or os.getenv(
-            'CALCULATOR_DEFAULT_ENCODING', 'utf-8'
-        )
+                if command == 'load':
+                    # Load calculation history from file
+                    try:
+                        calc.load_history()
+                        print("History loaded successfully")
+                    except Exception as e:
+                        print(f"Error loading history: {e}")
+                    continue
 
-    @property
-    def log_dir(self) -> Path:
-        """
-        Get log directory path.
+                if command in ['add', 'subtract', 'multiply', 'divide', 'power', 'root']:
+                    # Perform the specified arithmetic operation
+                    try:
+                        print("\nEnter numbers (or 'cancel' to abort):")
+                        a = input("First number: ")
+                        if a.lower() == 'cancel':
+                            print("Operation cancelled")
+                            continue
+                        b = input("Second number: ")
+                        if b.lower() == 'cancel':
+                            print("Operation cancelled") # pragma: no cover
+                            continue # pragma: no cover
 
-        Determines the directory path where log files will be stored.
+                        # Create the appropriate operation instance using the Factory pattern
+                        operation = OperationFactory.create_operation(command)
+                        calc.set_operation(operation)
 
-        Returns:
-            Path: The log directory path.
-        """
-        return Path(os.getenv(
-            'CALCULATOR_LOG_DIR',
-            str(self.base_dir / "logs")
-        )).resolve()
+                        # Perform the calculation
+                        result = calc.perform_operation(a, b)
 
-    @property
-    def history_dir(self) -> Path:
-        """
-        Get history directory path.
+                        # Normalize the result if it's a Decimal
+                        if isinstance(result, Decimal):
+                            result = result.normalize()
 
-        Determines the directory path where calculation history files will be stored.
+                        print(f"\nResult: {result}")
+                    except (ValidationError, OperationError) as e: # pragma: no cover
+                        # Handle known exceptions related to validation or operation errors
+                        print(f"Error: {e}") # pragma: no cover
+                    except Exception as e: # pragma: no cover
+                        # Handle any unexpected exceptions
+                        print(f"Unexpected error: {e}") # pragma: no cover
+                    continue # pragma: no cover
 
-        Returns:
-            Path: The history directory path.
-        """
-        return Path(os.getenv(
-            'CALCULATOR_HISTORY_DIR',
-            str(self.base_dir / "history")
-        )).resolve()
+                # Handle unknown commands
+                print(f"Unknown command: '{command}'. Type 'help' for available commands.")
 
-    @property
-    def history_file(self) -> Path:
-        """
-        Get history file path.
+            except KeyboardInterrupt: # pragma: no cover
+                # Handle Ctrl+C interruption gracefully
+                print("\nOperation cancelled") # pragma: no cover
+                continue # pragma: no cover
+            except EOFError: # pragma: no cover
+                # Handle end-of-file (e.g., Ctrl+D) gracefully
+                print("\nInput terminated. Exiting...") # pragma: no cover
+                break
+            except Exception as e:
+                # Handle any other unexpected exceptions
+                print(f"Error: {e}")
+                continue
 
-        Determines the file path for storing calculation history in CSV format.
-
-        Returns:
-            Path: The history file path.
-        """
-        return Path(os.getenv(
-            'CALCULATOR_HISTORY_FILE',
-            str(self.history_dir / "calculator_history.csv")
-        )).resolve()
-
-    @property
-    def log_file(self) -> Path:
-        """
-        Get log file path.
-
-        Determines the file path for storing log entries.
-
-        Returns:
-            Path: The log file path.
-        """
-        return Path(os.getenv(
-            'CALCULATOR_LOG_FILE',
-            str(self.log_dir / "calculator.log")
-        )).resolve()
-
-    def validate(self) -> None:
-        """
-        Validate configuration settings.
-
-        Ensures that all configuration parameters meet the required criteria.
-        Raises ConfigurationError if any validation fails.
-
-        Raises:
-            ConfigurationError: If any configuration parameter is invalid.
-        """
-        if self.max_history_size <= 0:
-            raise ConfigurationError("max_history_size must be positive")
-        if self.precision <= 0:
-            raise ConfigurationError("precision must be positive")
-        if self.max_input_value <= 0:
-            raise ConfigurationError("max_input_value must be positive")
+    except Exception as e:
+        # Handle fatal errors during initialization
+        print(f"Fatal error: {e}")
+        logging.error(f"Fatal error in calculator REPL: {e}")
+        raise
