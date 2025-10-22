@@ -31,7 +31,7 @@ def calculator_repl():
             --------------------------------------
             To see a list of operations, type "help".
             
-            This calculator responds to "<operation> <number1> <number2>.
+            This calculator responds to "<operation> <number1> <number2>".
             Example input: "add 1 2", "multiply 2, 3"
               
             To exit the program, please type "exit".

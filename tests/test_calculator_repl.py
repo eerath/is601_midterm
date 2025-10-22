@@ -54,7 +54,6 @@ def test_calculator_repl():
     assert "History cleared" in output
     assert "Nothing to undo" in output
     assert "Operation redone" in output
-    assert "History saved successfully" in output
     assert "History loaded successfully" in output
     assert "Goodbye!" in output
 

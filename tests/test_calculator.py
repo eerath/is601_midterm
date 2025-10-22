@@ -164,7 +164,7 @@ def test_calculator_repl_exit(mock_print, mock_input):
     with patch('app.calculator.Calculator.save_history') as mock_save_history:
         calculator_repl()
         mock_save_history.assert_called_once()
-        mock_print.assert_any_call("History saved successfully.")
+        mock_print.assert_any_call("History saved successfully. Thank you for using the Python REPL Calculator.")
         mock_print.assert_any_call("Goodbye!")
 
 @patch('builtins.input', side_effect=['help', 'exit'])
