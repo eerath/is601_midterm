@@ -254,9 +254,13 @@ class TestOperationFactory:
             'power': Power,
             'root': Root,
             'modulus': Modulus,
-            'integer division': IntegerDivision,
+            'mod': Modulus,
+            'integerdivision': IntegerDivision,
+            'intdiv': IntegerDivision,
             'percentage': Percentage,
-            'absolute difference': AbsoluteDifference,
+            'percent': Percentage,
+            'absolutedifference': AbsoluteDifference,
+            'absdiff': AbsoluteDifference,
         }
         
         for op_name, op_class in operation_map.items():
