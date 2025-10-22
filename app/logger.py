@@ -1,23 +1,19 @@
-# ~ Logging and Observer Design Pattern ~
-
-# Imports
 import logging
-import pandas as pd
-from typing import List
-from pathlib import Path
+import os
 
-# Specify where the log file lives
-LOG_FILE = Path("logs/calculator.log")
+LOG_FILE = os.getenv("CALCULATOR_LOG_FILE", "logs/calculator.log")
 
-# Check that the log file exists
-LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+# Create the logs directory if it doesn't exist
+os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
 
-# Write logs to the log file
+# Configure logging
 logging.basicConfig(
-    filename = LOG_FILE,
-    level = logging.INFO,
-    format = "%(asctime)s - %(levelname)s - %(message)s",
+    filename=LOG_FILE,
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
-# Create a named logger 
-logger = logging.getLogger(__name__)
+# Optional: create a named logger for your app
+logger = logging.getLogger("calculator")
+
+logger.info("Logger initialized successfully.")
