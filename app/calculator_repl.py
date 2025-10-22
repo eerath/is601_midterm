@@ -26,7 +26,16 @@ def calculator_repl():
         calc.add_observer(LoggingObserver())
         calc.add_observer(AutoSaveObserver(calc))
 
-        print("Calculator started. Type 'help' for commands.")
+        print("""
+            Welcome to the Python REPL Calculator!
+            --------------------------------------
+            To see a list of operations, type "help".
+            
+            This calculator responds to "<operation> <number1> <number2>.
+            Example input: "add 1 2", "multiply 2, 3"
+              
+            To exit the program, please type "exit".
+              """)
 
         while True:
             try:
@@ -50,7 +59,7 @@ def calculator_repl():
                     # Attempt to save history before exiting
                     try:
                         calc.save_history()
-                        print("History saved successfully.")
+                        print("History saved successfully. Thank you for using the Python REPL Calculator.")
                     except Exception as e:
                         print(f"Warning: Could not save history: {e}")
                     print("Goodbye!")
