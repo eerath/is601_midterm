@@ -29,10 +29,8 @@ def calculator_repl():
         print("""
             Welcome to the Python REPL Calculator!
             --------------------------------------
-            To see a list of operations, type "help".
             
-            This calculator responds to "<operation> <number1> <number2>".
-            Example input: "add 1 2", "multiply 2, 3"
+            Please enter a command to being your calculation. To see a list of commands, type "help". 
               
             To exit the program, please type "exit".
               """)
